@@ -124,10 +124,11 @@ function frame() {
   }
 
   if (!r.ok) {
-    const msg = { pose: 'Tubuh tidak terdeteksi. Mundur sedikit agar kepala dan bahu terlihat.',
+    const msg = { init: 'Menyiapkan pelacakan...',
+      pose: 'Tubuh tidak terdeteksi. Mundur sedikit agar kepala dan bahu terlihat.',
       bahu: 'Bahu tidak terlihat penuh. Pastikan kedua bahu masuk bingkai.',
-      wajah: 'Wajah tidak ditemukan. Hadap kamera, atau tarik di video untuk memilih ROI bahu manual.',
-      fitur: 'Titik fitur di ROI kurang. Perbaiki cahaya atau pilih ROI manual.' }[r.reason] || 'Menunggu data...';
+      wajah: 'Wajah tidak ditemukan. Hadap kamera dan pastikan wajah terlihat jelas.',
+      fitur: 'Titik fitur di ROI kurang. Perbaiki cahaya atau pakai baju bertekstur.' }[r.reason] || 'Menunggu data...';
     setOverlayMsg(msg);
   } else setOverlayMsg('');
 
@@ -153,7 +154,7 @@ function updateEstimate(now) {
   if (r.motion) { setState('Gerakan besar terdeteksi. Diam sejenak; angka ditahan.', 'bad'); return; }
   if (!(r.bpm > 0) || r.quality < cfg.minQuality) { setState('Sinyal lemah. Angka belum diperbarui.', 'warn'); return; }
   bpmHist.push(r.bpm); if (bpmHist.length > cfg.medianN) bpmHist.shift();
-  $('bpm').textContent = median(bpmHist).toFixed(0);
+  $('bpm').textContent = median(bpmHist).toFixed(1);
   setState('Mengukur', 'ok');
 }
 
@@ -168,25 +169,11 @@ function drawOverlay(r) {
   }
   if (method === 'A') {
     const sx = w / PW, sy = h / PH;
-    if (r.face && !classic.manual) { octx.strokeStyle = '#8ea0b3'; octx.lineWidth = 1; octx.strokeRect(r.face.x * sx, r.face.y * sy, r.face.w * sx, r.face.h * sy); }
+    if (r.face) { octx.strokeStyle = '#8ea0b3'; octx.lineWidth = 1; octx.strokeRect(r.face.x * sx, r.face.y * sy, r.face.w * sx, r.face.h * sy); }
     if (r.roi) { octx.strokeStyle = '#4aa3ff'; octx.lineWidth = 2; octx.strokeRect(r.roi.x * sx, r.roi.y * sy, r.roi.w * sx, r.roi.h * sy); }
     if (r.pts) { octx.fillStyle = '#ffd54a'; for (const p of r.pts) { octx.beginPath(); octx.arc(p.x * sx, p.y * sy, 3, 0, 7); octx.fill(); } }
-    if (dragging) { octx.strokeStyle = '#fff'; octx.setLineDash([5, 4]); octx.strokeRect(dragRect().x * sx, dragRect().y * sy, dragRect().w * sx, dragRect().h * sy); octx.setLineDash([]); }
   }
 }
-
-// ---------- ROI manual (Metode A) ----------
-let dragging = false, dStart = null, dCur = null;
-const toTracker = (e) => { const b = overlay.getBoundingClientRect(); return { x: (1 - (e.clientX - b.left) / b.width) * PW, y: ((e.clientY - b.top) / b.height) * PH }; };
-const dragRect = () => ({ x: Math.min(dStart.x, dCur.x), y: Math.min(dStart.y, dCur.y), w: Math.abs(dStart.x - dCur.x), h: Math.abs(dStart.y - dCur.y) });
-overlay.addEventListener('pointerdown', (e) => { if (method !== 'A') return; dragging = true; dStart = dCur = toTracker(e); overlay.setPointerCapture(e.pointerId); });
-overlay.addEventListener('pointermove', (e) => { if (dragging) dCur = toTracker(e); });
-overlay.addEventListener('pointerup', () => {
-  if (!dragging) return; dragging = false;
-  const r = dragRect();
-  if (r.w > 30 && r.h > 12 && classic) { classic.setManualROI(r); resetSignal(); }
-});
-overlay.addEventListener('dblclick', () => { if (classic) { classic.clearManual(); resetSignal(); } });
 
 // ---------- Grafik ----------
 const chart = $('chart'), cctx = chart.getContext('2d');
@@ -238,7 +225,6 @@ const bind = (id, fn) => $(id).addEventListener('change', () => { fn($(id)); las
 bind('cResample', (e) => (cfg.use.resample = e.checked));
 bind('cDetrend', (e) => (cfg.use.detrend = e.checked));
 bind('cBand', (e) => (cfg.use.bandpass = e.checked));
-bind('cSmooth', (e) => (cfg.use.smooth = e.checked));
 bind('fLo', (e) => (cfg.band[0] = +e.value));
 bind('fHi', (e) => (cfg.band[1] = +e.value));
 bind('win', (e) => (cfg.winSec = +e.value));
@@ -255,7 +241,25 @@ $('btnRec').onclick = () => {
   $('recInfo').textContent = `${rec.length} sampel diunduh`;
 };
 
+// Samakan cfg dengan yang tampil di panel, supaya angka yang dipakai kode selalu
+// sama dengan yang dilihat pengguna (mis. bila config.js lama tersimpan di cache browser).
+function syncCfgFromUI() {
+  cfg.use.resample = $('cResample').checked;
+  cfg.use.detrend = $('cDetrend').checked;
+  cfg.use.bandpass = $('cBand').checked;
+  cfg.band = [parseFloat($('fLo').value), parseFloat($('fHi').value)];
+  cfg.winSec = parseFloat($('win').value);
+  cfg.estimator = $('est').value;
+  cfg.useCLAHE = $('cClahe').checked;
+  const warn = [];
+  if (!(cfg.band[0] > 0 && cfg.band[0] < cfg.band[1])) warn.push('band bawah harus lebih kecil dari band atas');
+  if (!(cfg.winSec >= 10 && cfg.winSec <= 60)) warn.push('jendela di luar 10-60 detik');
+  if (warn.length) $('recInfo').textContent = 'Periksa pengaturan: ' + warn.join(', ');
+  return warn.length === 0;
+}
+
 drawChart(null);
+syncCfgFromUI();
 setMethod('A');
 // untuk debugging/uji
-window.__app = { cfg, get result() { return result; }, get method() { return method; } };
+window.__app = { cfg, get result() { return result; }, get method() { return method; }, syncCfgFromUI };

@@ -14,7 +14,7 @@ const cvmod = require(path.join(__dirname, '../assets/opencv.js'));
   cv.GaussianBlur(tex, tex, new cv.Size(5, 5), 0);
   for (const bpm of [10, 20, 30]) {
     const c = new ClassicTracker(cv, W, H);
-    c.manual = true; c.setManualROI({ x: 60, y: 130, w: 200, h: 80 });
+    c.roi = c.clip({ x: 60, y: 130, w: 200, h: 80 }); c.scale = 100; // gambar uji tanpa wajah: ROI disetel langsung
     const ts = [], ys = []; let t = 0;
     const fs = 25;
     while (t < 32) {

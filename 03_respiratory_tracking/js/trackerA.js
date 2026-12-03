@@ -1,5 +1,5 @@
 // Metode A: klasik, tanpa model pose/deep learning.
-// ROI bahu otomatis dari kotak wajah (Haar cascade) digeser ke bawah, atau manual (seret di video).
+// ROI bahu otomatis dari kotak wajah (Haar cascade) digeser ke bawah.
 // Fitur Shi-Tomasi di dalam ROI dilacak dengan Lucas-Kanade (piramida). dy = median pergeseran vertikal.
 // Sinyal y(t) = akumulasi dy (naik = positif), dibagi lebar wajah sebagai skala.
 
@@ -44,22 +44,14 @@ export class ClassicTracker {
 
   reset() {
     this.roi = null;        // {x,y,w,h} di koordinat tracker (W x H)
-    this.manual = false;
     this.scale = 1;
     this.pts = [];
     this.acc = 0;
     this.hasPrev = false;
     this.framesSinceSeed = 0;
-    this.noFaceFrames = 0;
+    this.frameCount = 0;
     this.faceBox = null;
   }
-
-  setManualROI(r) {
-    this.roi = this.clip(r); this.manual = true; this.scale = Math.max(10, r.w / 2.6);
-    this.pts = []; this.framesSinceSeed = 0;
-  }
-
-  clearManual() { this.reset(); }
 
   clip(r) {
     const x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y));
@@ -110,13 +102,24 @@ export class ClassicTracker {
       cur = this.eq;
     }
 
-    if (!this.roi || (!this.manual && this.pts.length < 8 && this.noFaceFrames % 10 === 0)) {
-      if (!this.manual) {
-        const f = this.detectFace();
-        if (f) { this.faceBox = f; this.roi = this.roiFromFace(f); this.scale = f.w; this.pts = []; this.noFaceFrames = 0; }
-        else this.noFaceFrames++;
+    // Deteksi wajah: saat ROI belum ada, saat fitur hilang, atau berkala (tiap 45 frame)
+    // untuk mengoreksi ROI yang melayang. Dilewati bila cascade belum dimuat (mis. uji tanpa wajah).
+    this.frameCount++;
+    if (this.cascade && (!this.roi || this.pts.length < 8 || this.frameCount % 45 === 0)) {
+      const f = this.detectFace();
+      if (f) {
+        const nr = this.roiFromFace(f);
+        const cx = nr.x + nr.w / 2, cy = nr.y + nr.h / 2;
+        const far = !this.roi
+          || Math.abs(cx - (this.roi.x + this.roi.w / 2)) > 0.5 * f.w
+          || Math.abs(cy - (this.roi.y + this.roi.h / 2)) > 0.5 * f.h;
+        this.faceBox = f;
+        if (far) {
+          if (!this.roi) this.scale = f.w; // normalisasi amplitudo: lebar wajah saat ROI pertama
+          this.roi = nr; this.pts = []; this.framesSinceSeed = 0;
+        }
       }
-    } else if (!this.manual && !this.roi) this.noFaceFrames++;
+    }
     if (!this.roi) { this.copyPrev(cur); this.hasPrev = false; return { ok: false, reason: 'wajah' }; }
 
     if (this.pts.length < 8 || this.framesSinceSeed > 90 || !this.hasPrev) {
@@ -124,7 +127,7 @@ export class ClassicTracker {
     }
     this.framesSinceSeed++;
 
-    let out = { ok: false, reason: 'fitur', roi: this.roi, pts: this.pts, face: this.faceBox };
+    let out = { ok: false, reason: this.hasPrev && this.pts.length >= 8 ? 'fitur' : 'init', roi: this.roi, pts: this.pts, face: this.faceBox };
     if (this.hasPrev && this.pts.length >= 8) {
       const n = this.pts.length;
       const p0 = cv.matFromArray(n, 1, cv.CV_32FC2, this.pts.flatMap((p) => [p.x, p.y]));
@@ -146,8 +149,7 @@ export class ClassicTracker {
         // buang titik yang menyimpang jauh dari median (salah lacak)
         const keep = good.filter((_, i) => Math.abs(dys[i] - mdy) < 3 && Math.abs(dxs[i] - mdx) < 3);
         this.acc += -mdy;
-        if (!this.manual) { this.roi = this.clip({ x: this.roi.x + mdx, y: this.roi.y + mdy, w: this.roi.w, h: this.roi.h }); }
-        else { this.roi = this.clip({ x: this.roi.x + mdx, y: this.roi.y + mdy, w: this.roi.w, h: this.roi.h }); }
+        this.roi = this.clip({ x: this.roi.x + mdx, y: this.roi.y + mdy, w: this.roi.w, h: this.roi.h });
         this.pts = keep;
         out = { ok: true, y: this.acc / this.scale, roi: this.roi, pts: this.pts, face: this.faceBox };
       } else {

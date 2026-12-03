@@ -1,4 +1,4 @@
-// Pemrosesan sinyal: resampling, detrend, band-pass, penghalus, estimasi laju napas.
+// Pemrosesan sinyal: resampling, detrend, band-pass, estimasi laju napas.
 // Fungsi murni tanpa DOM, jadi bisa diuji terpisah.
 
 // ---------- Resampling linear ke laju tetap ----------
@@ -213,8 +213,6 @@ export function processWindow(ts, ys, cfg) {
 
   // 3) band-pass
   if (cfg.use.bandpass) y = filtfilt(y, bandpassSections(cfg.band[0], cfg.band[1], fs));
-  // 4) penghalus
-  if (cfg.use.smooth && cfg.smoothN > 1) y = movingAverage(y, cfg.smoothN);
   res.filt = y;
 
   // deteksi gerak besar: rentang blok 3 detik terakhir vs median rentang blok

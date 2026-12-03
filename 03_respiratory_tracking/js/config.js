@@ -6,9 +6,8 @@ export const DEFAULTS = {
   updateSec: 1.0, // detik, interval pembaruan estimasi
   detrendSec: 10, // detik, panjang moving average untuk detrend
   band: [0.1, 0.7], // Hz, band-pass
-  smoothN: 3, // sampel, moving average penghalus
-  use: { resample: true, detrend: true, bandpass: true, smooth: true },
-  estimator: 'fft', // 'fft' | 'peaks'
+  use: { resample: true, detrend: true, bandpass: true },
+  estimator: 'peaks', // 'peaks' | 'fft'
   medianN: 5, // median atas N estimasi terakhir
   motionRatio: 4, // blok 3 detik terakhir dianggap gerak besar jika rentangnya > ratio x median blok
   minQuality: 0.2, // skor kualitas spektrum minimum agar angka diperbarui

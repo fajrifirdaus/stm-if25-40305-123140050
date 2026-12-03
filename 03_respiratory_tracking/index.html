@@ -35,7 +35,7 @@
         <li>Kepala dan kedua bahu harus terlihat penuh di dalam bingkai.</li>
         <li>Cahaya cukup dan merata. Pakai baju yang kontras dengan latar.</li>
         <li>Tahan kamera dan badan tetap diam. Bernapas biasa, jangan menahan napas.</li>
-        <li id="tipA" hidden>Metode A: kotak biru = ROI bahu (otomatis dari wajah). Tarik di video untuk memilih ROI manual.</li>
+        <li id="tipA" hidden>Metode A: kotak biru = ROI bahu, ditentukan otomatis dari wajah. Wajah harus terlihat jelas.</li>
       </ul>
     </div>
   </section>
@@ -69,14 +69,13 @@
         <label><input type="checkbox" id="cResample" checked> Resampling 15 Hz</label>
         <label><input type="checkbox" id="cDetrend" checked> Detrend (MA 10 s)</label>
         <label><input type="checkbox" id="cBand" checked> Band-pass</label>
-        <label><input type="checkbox" id="cSmooth" checked> Penghalus MA 3</label>
+        <label class="onlyA"><input type="checkbox" id="cClahe"> CLAHE (Metode A)</label>
         <label>Band bawah (Hz) <input type="number" id="fLo" step="0.01" value="0.1" min="0.02" max="0.5"></label>
         <label>Band atas (Hz) <input type="number" id="fHi" step="0.05" value="0.7" min="0.3" max="1.5"></label>
         <label>Jendela (s) <input type="number" id="win" step="5" value="30" min="15" max="40"></label>
         <label>Estimator
-          <select id="est"><option value="fft">FFT</option><option value="peaks">Hitung puncak</option></select>
+          <select id="est"><option value="peaks" selected>Hitung puncak</option><option value="fft">FFT</option></select>
         </label>
-        <label class="onlyA"><input type="checkbox" id="cClahe"> CLAHE (Metode A)</label>
       </div>
       <div class="rec">
         <button id="btnRec">Rekam sinyal y(t)</button>
