@@ -4,7 +4,7 @@ IF25-40305 Sistem Teknologi Multimedia · Individu · M. Fajri Firdaus (12314005
 
 **Aplikasi (live):** https://fajrifirdaus.github.io/stm-if25-40305-123140050/03_respiratory_tracking/
 
-**Video demo (1-3 menit):** https://iteraacid-my.sharepoint.com/:v:/g/personal/muhammad_123140050_student_itera_ac_id/IQDkImJS-BrYSpDVV1pDQQ5iAX1ia04UG1iu6tiHoSc8Lx0?e=ok4gp7
+**Video demo:** https://iteraacid-my.sharepoint.com/:v:/g/personal/muhammad_123140050_student_itera_ac_id/IQDkImJS-BrYSpDVV1pDQQ5iAX1ia04UG1iu6tiHoSc8Lx0?e=ok4gp7
 
 Isi video: aplikasi berjalan, berganti metode A ke B, dan napas pelan dibanding napas cepat, dengan angka laju napas serta grafik terlihat di layar.
 
